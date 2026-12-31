@@ -142,7 +142,7 @@ function rapport(){
   const m0=$('rmag').value; $('rmag').innerHTML='<option value="">Toute la division</option>'+[...new Set(tousC.map(r=>r[1]))].sort().map(m=>`<option value="${h(m)}">${h(m+(MAG[m]?' '+MAG[m]:''))}</option>`).join(''); $('rmag').value=m0;
   const S=sorties(), SP=D.sansPrix, val=r=>SP?1:-r[3]*(A.get(r[0])?.[6]||0), T={};for(const x of P)T[x]=0;for(const r of S)if(per(r[4],g) in T)T[per(r[4],g)]+=val(r);
   const R=S.filter(r=>per(r[4],g)===p), L=[...groupe(R)].map(([s,x])=>({s,q:-som(x),v:x.reduce((t,r)=>t+val(r),0),n:x.length,x})).filter(x=>x.q).sort((a,b)=>b.v-a.v||b.q-a.q);
-  const sans=L.filter(x=>!A.get(x.s)[6]).length; const iP=P.indexOf(p), avant=iP>0?P[iP-1]:'', vT=L.reduce((t,x)=>t+x.v,0), vA=avant?T[avant]:0;
+  const sans=L.filter(x=>!A.get(x.s)[6]).length; const iP=P.indexOf(p), avant=iP>0?P[iP-1]:'', vT=SP?R.length:L.reduce((t,x)=>t+x.v,0), vA=avant?T[avant]:0;
   const parMag=[...groupe(R.map(r=>[r[1],r]))].map(([m,x])=>({m,v:x.reduce((t,y)=>t+val(y[1]),0),n:x.length,a:new Set(x.map(y=>y[1][0])).size})).sort((x,y)=>y.v-x.v); dern.c={L,R,p,g,parMag};
   $('kpi').innerHTML=`<div><strong>${f(vT,0)}</strong>${SP?'lignes de sortie':'MAD consommés, valeur estimée'}${vA?`<br><span class="mut s">${vT>=vA?'+':''}${f((vT/vA-1)*100,0)} % par rapport à ${h(nomP(avant,g))}</span>`:''}</div><div><strong>${f(L.length)}</strong>articles différents</div>${SP?'':`<div><strong>${f(R.length)}</strong>lignes de sortie</div>`}`;
   $('pmt').hidden=$('pm').hidden=!!$('rmag').value||!parMag.length;
