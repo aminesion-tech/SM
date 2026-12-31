@@ -52,7 +52,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 #kpi{display:flex;flex-wrap:wrap;column-gap:28px}#kpi div{flex:0 1 auto;min-width:130px;max-width:260px}#kpi strong{white-space:nowrap}
 @media(max-width:760px){nav{color:var(--ink)}nav a[aria-current]{background:var(--act);color:var(--onact)}header nav :focus-visible{outline-color:var(--act)}}.sot button{color:var(--act)}.sot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:0 4px 10px}.sot button{font-weight:650;padding:6px 12px}@media(max-width:760px){nav a{flex:auto!important;font-size:13px!important;padding:12px 0!important}}
 </style></head><body class="ferme">
-<section id="hl" hidden><h1>Articles et stock PB01</h1><p>Entrez le code d’accès reçu avec le lien. Il n’est demandé qu’une fois sur cet appareil. Ensuite l’application marche sans Internet.</p><label for="hl-code">Code d’accès</label><input id="hl-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"><p><button class="p" id="hl-ok">Ouvrir</button> <button id="hl-tard" hidden>Continuer sans mettre à jour</button></p><p id="hl-etat" role="status"></p></section>
+<section id="hl" hidden><h1>Articles et stock PB01</h1><p>Entrez le code d’accès reçu avec le lien. Il n’est demandé qu’une fois sur cet appareil. Ensuite l’application marche sans Internet.</p><label for="hl-code">Code d’accès</label><input id="hl-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><p><button class="p" id="hl-ok">Ouvrir</button> <button id="hl-tard" hidden>Continuer sans mettre à jour</button></p><p id="hl-etat" role="status"></p></section>
 <header><div class="in"><h1>Articles et stock PB01</h1><span class="s mut" id="fraich">Chargement des données…</span>
 <nav aria-label="Rubriques"><a href="#recherche">Recherche</a><a href="#stock">Stock</a><a href="#rapports">Rapports</a><a href="#maj">Mise à jour</a></nav></div></header>
 <main class="in">
@@ -96,5 +96,5 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 </main>
 <dialog id="fiche" aria-label="Fiche article"><div class="top"><button id="ferme">Fermer</button></div><div class="fi" id="fc"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="commun.js"></script><script src="import.js"></script><script src="lecture.js"></script><script src="demarre.js"></script>
+<script src="commun.js"></script><script src="import.js"></script><script src="lecture.js"></script><script src="acces.js"></script><script src="demarre.js"></script>
 </body></html>
