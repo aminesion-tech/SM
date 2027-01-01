@@ -15,11 +15,19 @@ const groupe=(rows)=>{const m=new Map;for(const r of rows){const a=m.get(r[0]);a
 function charge(d){
   D=d; A=new Map(d.articles.map(a=>[a[0],a])); ST=groupe(d.stock); MV=groupe(d.mouvements); PL=d.plants||{};
   for(const s of [...ST.keys(),...MV.keys()]) if(!A.has(s))A.set(s,[s,'','','','','',0,'',[],1])
-  for(const a of A.values()) a.n=norm([a[0],a[1],a[2],a[3],...a[8]].join('\t'));
+  indexeA();
   const rg=new Map; for(const r of d.stock) if(r[3]>0) rg.set(r[0],(rg.get(r[0])||0)|(r[1]==='PB01'?2:1)); w.postMessage({t:'rang',rang:[...rg]});
   $('fraich').textContent='Stock SAP du '+dh(d.date); dern={v:dern.v,v0:dern.v0}; rendre();
 }
 const note=s=>NOTES[s]||{};
+let IX=null; // mêmes colonnes et même recherche que le référentiel
+function indexeA(){let i=0;const c=x=>String(x||'').replace(/\s+/g,' ');IX=indexe([...A.values()].map(a=>{a.l=i++;return [a[0],a[1],a[4],a[2],a[3],a[8].join(', ')].map(c).join('\t')}).join('\n'));IX.p=[0];for(let j=IX.n.indexOf('\n');j>=0;j=IX.n.indexOf('\n',j+1))IX.p.push(j+1);IX.p.push(IX.n.length+1)}
+// note d'un article pour les mots cherchés, remarque et fabricant saisis compris ; 0 = ne correspond pas
+function trouve(s,t,champ='tout'){
+  const a=A.get(s), c=note(s), x=[c.fab,c.texte].filter(Boolean).join(', ');
+  if(!x||(champ!=='tout'&&champ!=='fourn'))return noteLigne(IX,IX.p[a.l],IX.p[a.l+1]-1,t,champ);
+  const y=indexe([a[0],a[1],a[4],a[2],a[3],[...a[8],x].join(', ')].map(x=>String(x||'').replace(/\s+/g,' ')).join('\t')); return noteLigne(y,0,y.n.length,t,champ);
+}
 const ot=r=>r[6]?'OT '+r[6]:'sans OT'+(r[7]?', centre de coût '+r[7]:'');
 const pb=s=>(ST.get(s)||[]).filter(r=>r[1]==='PB01');
 const autres=s=>(ST.get(s)||[]).filter(r=>r[1]!=='PB01');
@@ -40,10 +48,8 @@ const lire=s=>new Promise(r=>{const id='l'+Math.random();attente[id]=r;w.postMes
 function etat(t=etat.t||''){ etat.t=t; $('etat').textContent=t+(cat.charge<cat.n?(cat.err?' Le référentiel complet n’a pas pu être chargé en entier.':` Référentiel en cours de chargement (${Math.round(cat.charge/cat.n*100)} %).`):'') }
 let tq; const plusTard=()=>{clearTimeout(tq);tq=setTimeout(cherche,180)};
 function local(q,champ){
-  const t=mots(q),i={sap:0,oracle:1}[champ],out=[]; if(!t.length)return out;
-  for(const a of A.values()){let z=a.n;const c=note(a[0]);const x=norm([c.fab||'',c.texte||''].join(''));
-    if(champ==='tout'||champ==='fourn')z+=x; if(i!==undefined)z=z.split('\t')[i];else if(champ==='desc')z=z.split('\t').slice(2,4).join('');else if(champ==='fourn')z=z.split('\t').slice(2).join('\t');
-    if(t.every(m=>z.includes(m)))out.push(a[0])}
+  const t=mots(q),out=[]; dern.niv=new Map; if(!t.length)return out;
+  for(const s of A.keys()){const v=trouve(s,t,champ);if(v){out.push(s);dern.niv.set(s,v)}}
   return out;
 }
 function cherche(){
@@ -61,7 +67,7 @@ function affiche(m){
   for(const s of dern.local||[])vu.set(s,null);
   for(const r of m.rows)vu.set(r[0],r);
   const L=[...vu].map(([s,r])=>{const a=A.get(s),p=som(pb(s)),o=som(autres(s));
-    const ex=q===norm(s)||q===norm(r?.[1]||a?.[1]||'-');return {s,r,a,p,o,k:(ex?8:0)+(p>0?4:0)+(o>0?2:0)+(a?1:0)}});
+    const ex=q===norm(s)||q===norm(r?.[1]||a?.[1]||'-');return {s,r,a,p,o,k:(ex?100:0)+8*Math.max(r?.[7]||0,dern.niv?.get(s)||0)+(p>0?4:0)+(o>0?2:0)+(a?1:0)}});
   L.sort((x,y)=>y.k-x.k||x.s.localeCompare(y.s)); dern.r={L,total:m.total+(dern.local||[]).length-m.communs};liste();
 }
 function liste(){
@@ -71,7 +77,7 @@ function liste(){
     const droite=x.p>0?`<span class="n">${f(x.p)}</span>`:relevé(x.s)?'<span class="n mut">0</span>':'<span class="mut s">stock non relevé</span>';
     return `<li><button class="it" data-s="${h(x.s)}"><b>${h(nom)}</b>${droite}<span class="cd">SAP ${h(x.s)}${(x.r?.[1]||x.a?.[1])?' · Oracle '+h(x.r?.[1]||x.a[1]):''}</span><span class="r">${x.p>0?h(un(x.a)+' · '+ms):x.o>0?'autres sites : '+f(x.o):''}</span>${$('champ').value==='fourn'&&(x.r?.[4]||x.a?.[8]?.length)?`<span class="d">Fournisseurs : ${h((x.r?.[4]||x.a[8].join(', ')).slice(0,160))}</span>`:''}${d&&d!==nom?`<span class="d">${h(d.slice(0,260))}</span>`:''}</button></li>`}).join('');
   $('plusR').hidden=L.length<=vus.r;
-  etat(L.length?`${f(total)} article${total>1?'s':''} trouvé${total>1?'s':''}.${total>L.length?` Les ${f(L.length)} premiers sont affichables : ajoutez un mot pour préciser.`:''}`:'Aucun article trouvé. Essayez moins de mots ou « Tous les champs ».');
+  etat(L.length?`${f(total)} article${total>1?'s':''} trouvé${total>1?'s':''}.${total>L.length?` Les ${f(L.length)} premiers sont affichables : ajoutez un mot pour préciser.`:''}`:'Aucun article trouvé.');
 }
 
 // ---------- fiche article
@@ -109,7 +115,7 @@ function stock(){
   const t=mots($('sq').value), an=mois(D.mouvDate,11); let L=[];
   if($('setat').value==='stock'){for(const [s,rs] of groupe(P)){const x=rs.filter(r=>!mag||r[2]===mag);if(x.length)L.push({s,q:som(x),ms:x.map(r=>r[2]).join(', '),x})}}
   else for(const [s,m] of MV){const c=!piece(s)?0:-som(m.filter(r=>CONSO.has(r[2])&&r[4].slice(0,7)>=an&&(!mag||r[1]===mag)));if(c<=0)continue;const x=pb(s).filter(r=>!mag||r[2]===mag),q=som(x),mo=q/(c/12);if(mo<3)L.push({s,q,c,mo,x,o:som(autres(s))})}
-  if(t.length)L=L.filter(x=>{const z=A.get(x.s).n+norm(note(x.s).fab||'');return t.every(k=>z.includes(k))});
+  if(t.length)L=L.filter(x=>trouve(x.s,t));
   L.sort($('setat').value==='stock'?(a,b)=>nomA(a.s).localeCompare(nomA(b.s)):(a,b)=>a.mo-b.mo||b.c*(A.get(b.s)[6]||0)-a.c*(A.get(a.s)[6]||0)); dern.s=L;
   $('sn').textContent=`${f(L.length)} article${L.length>1?'s':''}${mag?' au magasin '+mag:''}.`;
   $('sl').innerHTML=L.slice(0,vus.s).map(x=>{const a=A.get(x.s);return `<li><button class="it" data-s="${h(x.s)}"><b>${h(nomA(x.s))}</b><span class="n ${x.q?'':'bad'}">${f(x.q)}</span><span class="cd">SAP ${h(x.s)}${x.ms?' · '+h(x.ms):''}</span><span class="r">${h(un(a))}</span>${x.c?`<span class="d"><span class="${x.q?'':'bad'}">${x.q?'Reste '+f(x.mo,1)+' mois':'Rupture'}</span>, ${f(x.c)} consommés sur 12 mois${x.o?', '+f(x.o)+' disponibles sur d’autres sites':''}</span>`:''}</button></li>`}).join('')||'<li><p>Aucun article ne correspond.</p></li>';
@@ -123,7 +129,7 @@ function sortiesOT(){
   garde1('omag','<option value="MC01,MC02">MC01 et MC02</option>'+[...new Set(T.map(r=>r[1]))].filter(Boolean).sort().map(m=>`<option value="${h(m)}">${h(m+(MAG[m]?' '+MAG[m]:''))}</option>`).join('')+'<option value="">Tous les magasins</option>');
   garde1('oper','<option value="">Toutes les dates</option>'+[...new Set(T.map(r=>r[4].slice(0,4)))].sort().reverse().map(a=>`<option value="${a}">Année ${a}</option>`).join('')+[...new Set(T.map(r=>r[4].slice(0,7)))].sort().reverse().map(m=>`<option value="${m}">${nomP(m,'m')}</option>`).join(''));
   const ms=$('omag').value?$('omag').value.split(','):null, p=$('oper').value, e=$('oet').value, t=mots($('oq').value.replace(/^\s*OT\s+(?=\d)/i,''));
-  const L=T.filter(r=>(!ms||ms.includes(r[1]))&&r[4].startsWith(p)&&(!e||(e==='ot')===!!r[6])&&(!t.length||t.every(k=>r[6]===k||A.get(r[0]).n.includes(k)||(k.length>5&&r[6].includes(k))))).sort((a,b)=>b[4].localeCompare(a[4])||b[5].localeCompare(a[5]));
+  const L=T.filter(r=>(!ms||ms.includes(r[1]))&&r[4].startsWith(p)&&(!e||(e==='ot')===!!r[6])&&(!t.length||t.every(k=>r[6]===k.m||(k.m.length>5&&r[6].includes(k.m))||trouve(r[0],[k])))).sort((a,b)=>b[4].localeCompare(a[4])||b[5].localeCompare(a[5]));
   dern.o=L; const n=L.length, sans=L.filter(r=>!r[6]).length, no=new Set(L.map(r=>r[6]).filter(Boolean)).size;
   $('on').textContent=n?`${f(n)} sortie${n>1?'s':''}, ${f(no)} OT différent${no>1?'s':''}.${sans?` ${f(sans)} sortie${sans>1?'s':''} sans OT dans SAP, imputée${sans>1?'s':''} à un centre de coût.`:''}`:'Aucune sortie ne correspond.';
   $('ol').innerHTML=L.slice(0,vus.o).map(r=>`<li><button class="it" data-s="${h(r[0])}"><b>${h(nomA(r[0]))}</b><span class="n">${f(-r[3])}</span><span class="cd">SAP ${h(r[0])} · ${h(r[1])} · ${dh(r[4])}${r[3]>0?' · annulation':''}</span><span class="r">${h(un(A.get(r[0])))}</span></button><div class="sot">${r[6]?`<button data-ot="${h(r[6])}" title="Voir toutes les sorties de cet OT">OT ${h(r[6])}</button>`:`<span class="s mut">Sans OT${r[7]?', centre de coût '+h(r[7]):''}</span>`}</div></li>`).join('');
@@ -135,7 +141,7 @@ $('ol').onclick=e=>{const b=e.target.closest('[data-ot]');if(b){$('oq').value=b.
 const per=(d,g)=>g==='m'?d.slice(0,7):g==='s'?d.slice(0,4)+'-S'+(+d.slice(5,7)<7?1:2):d.slice(0,4);
 const nomP=(p,g)=>g==='m'?MOIS[+p.slice(5)-1]+' '+p.slice(0,4):g==='s'?(p.endsWith('1')?'1er':'2e')+' semestre '+p.slice(0,4):'année '+p;
 const court=(p,g)=>g==='m'?['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][+p.slice(5)-1]+' '+p.slice(2,4):g==='s'?p.slice(5)+' '+p.slice(0,4):p;
-function sorties(){const t=mots($('rq').value),m=$('rmag').value;const fa=$('fam').value==='p';return D.mouvements.filter(r=>CONSO.has(r[2])&&piece(r[0])===fa&&(!m||r[1]===m)&&(!t.length||t.every(k=>A.get(r[0]).n.includes(k))))}
+function sorties(){const t=mots($('rq').value),m=$('rmag').value;const fa=$('fam').value==='p';return D.mouvements.filter(r=>CONSO.has(r[2])&&piece(r[0])===fa&&(!m||r[1]===m)&&(!t.length||trouve(r[0],t)))}
 function rapport(){
   const g=$('gran').value, fa=$('fam').value==='p', tousC=D.mouvements.filter(r=>CONSO.has(r[2])&&piece(r[0])===fa), P=[...new Set([...tousC.map(r=>per(r[4],g)),per(D.mouvDate,g)])].sort();
   const p0=$('per').value; $('per').innerHTML=[...P].reverse().map(p=>`<option value="${p}">${nomP(p,g)}</option>`).join(''); if(P.includes(p0))$('per').value=p0; const p=$('per').value;
@@ -152,7 +158,7 @@ function rapport(){
   const pas=Math.ceil(V.length/(innerWidth<760?5:12)); $('lab').innerHTML=V.map((x,i)=>`<span style="overflow:visible">${i%pas?'':h(court(x,g))}</span>`).join('');
   $('rl').innerHTML=L.slice(0,vus.c).map(x=>`<li><button class="it" data-s="${h(x.s)}"><b>${h(nomA(x.s))}</b><span class="n">${f(x.q)}</span><span class="cd">SAP ${h(x.s)} · ${h([...new Set(x.x.map(r=>r[1]))].join(', '))}</span><span class="r">${h(un(A.get(x.s)))}${x.v&&!SP?' · '+f(x.v,0)+' MAD':''}</span></button></li>`).join('')||'<li><p>Aucune sortie sur cette période.</p></li>';
   $('plusC').hidden=L.length<=vus.c;
-  $('rn').textContent=`Consommation : sorties vers ordre, centre de coût ou projet, annulations déduites.${SP?'':` Valeur : quantité × prix unitaire connu${sans?`, ${f(sans)} article${sans>1?'s':''} sans prix`:''}.`} Mouvements jusqu’au ${dh(D.mouvDate)}.`;
+  $('rn').textContent=`Mouvements jusqu’au ${dh(D.mouvDate)}.${!SP&&sans?` ${f(sans)} article${sans>1?'s':''} sans prix.`:''}`;
 }
 $('bars').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('per').value=b.dataset.p;vus.c=40;rapport();garde()}};
 
@@ -183,7 +189,7 @@ async function lireFichiers(files){
       if(!ok)err.push(x.name+' : colonnes non reconnues')}catch(e){err.push(x.name+' : illisible ('+(e.message||e)+')')}}
   prets=prets.filter(p=>p.rows.length);
   $('apercu').innerHTML=err.map(e=>`<p class="bad">${h(e)}</p>`).join('')+(prets.length?`<h3>Aperçu</h3><table><thead><tr><th>Contenu</th><th>Fichier</th><th class="q">Lignes</th></tr></thead><tbody>${prets.map(p=>`<tr><td><b>${TYPES[p.type]}</b>${p.type==='stock'?'<br><span class="s">Divisions : '+h([...new Set(p.rows.map(r=>r[1]))].slice(0,12).join(', '))+'</span>':''}${p.type==='mouvements'?`<br><span class="s">du ${dh(p.rows.reduce((m,r)=>r[4]<m?r[4]:m,'9999'))} au ${dh(p.rows.reduce((m,r)=>r[4]>m?r[4]:m,''))}</span>`:''}${p.rejet?`<br><span class="bad s">${f(p.rejet)} lignes illisibles, non importées</span>`:''}${p.hors?`<br><span class="s mut">${f(p.hors)} lignes hors PB01 écartées</span>`:''}</td><td>${h(p.fichier)}</td><td class="q">${f(p.rows.length)}</td></tr>`).join('')}</tbody></table>
-  <div class="row"><label>Portée du stock<select id="portee"><option value="articles">Seulement les articles du fichier</option><option value="tout">Le fichier contient tout le stock de ses divisions</option></select></label><label>Date de l’extraction<input id="dext" type="date"></label><button class="p" id="valide">Mettre à jour pour tous</button></div><p class="s mut">Choisissez la deuxième portée si l’export n’a pas été limité à une liste d’articles : les articles absents du fichier passent alors à zéro.</p>`:'');
+  <div class="row"><label>Portée du stock<select id="portee"><option value="articles">Seulement les articles du fichier</option><option value="tout">Tout le stock des divisions (absents du fichier mis à zéro)</option></select></label><label>Date de l’extraction<input id="dext" type="date"></label><button class="p" id="valide">Mettre à jour pour tous</button></div>`:'');
   if(prets.length){const n=new Date;$('dext').value=new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10);$('valide').onclick=valide}
 }
 $('fich').onchange=e=>lireFichiers(e.target.files);

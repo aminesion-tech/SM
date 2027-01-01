@@ -20,7 +20,7 @@ async function telecharge(v,cle,suivi){
   const garde=new Set(L.map(p=>'p:'+p)); for(const k of await kv('readonly',s=>s.getAllKeys()))if(String(k).startsWith('p:')&&!garde.has(k))await kv('readwrite',s=>s.delete(k));
 }
 let app=false;
-async function lance(){if(app)return;app=true;$('hl').hidden=true;document.body.classList.remove('ferme');const s=document.createElement('script');s.src='app.js';document.body.append(s);const v=await lisKV('version');info('Données du '+jour(v.date)+', disponibles hors ligne.')}
+async function lance(){if(app)return;app=true;$('hl').hidden=true;document.body.classList.remove('ferme');const s=document.createElement('script');s.src='app.js';document.body.append(s);const v=await lisKV('version');info('Données du '+jour(v.date)+'.')}
 // ---- premier lancement ou nouveau code
 function demande(msg,essai){
   $('hl').hidden=false;document.body.classList.add('ferme');etat(msg||'');
@@ -44,7 +44,7 @@ async function verifie(manuel){
     // code personnel retiré par le propriétaire : les données quittent cet appareil
     const id=await lisKV('acces'), a=id?await accesPublies().catch(()=>null):null;
     if(id&&a&&!a.codes?.[id]){await kv('readwrite',s=>{s.clear();s.put(true,'retire')});location.reload();return}
-    if(v.maj===v0.maj&&v.test[1]===v0.test[1]){info('Données du '+jour(v0.date)+', à jour. Disponibles hors ligne.');return}
+    if(v.maj===v0.maj&&v.test[1]===v0.test[1]){info('Données du '+jour(v0.date)+', à jour.');return}
     if(!await bonne(cle,v)){info('Le code d’accès a changé. Demandez le nouveau code.');demande('Le code d’accès a changé. Entrez le nouveau pour recevoir les mises à jour, ou continuez avec les données actuelles.');$('hl-tard').hidden=false;$('hl-tard').onclick=()=>{$('hl').hidden=true;document.body.classList.remove('ferme')};return}
     await telecharge(v,cle,p=>info('Mise à jour en cours : '+p+' %.')); info('Données du '+jour(v.date)+' reçues.');dit('Nouvelles données du '+jour(v.date)+' reçues.');
     const t=setInterval(()=>{if(Date.now()-dernierGeste>(manuel?1500:15000)&&!$('fiche').open){clearInterval(t);location.reload()}},1000);

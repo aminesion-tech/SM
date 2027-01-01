@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Articles et stock PB01</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Spare Parts Finder</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#00683a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Articles PB01">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#00683a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SP Finder">
 <style>
 #hl{max-width:460px;margin:8vh auto;padding:0 20px}#hl[hidden]{display:none}#hl input{width:100%;min-height:52px;font-size:20px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--mut);border-radius:6px;background:var(--bg);padding:8px 12px;margin:6px 0 12px}body.ferme>header,body.ferme>main{display:none}
 
@@ -52,12 +52,12 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 #kpi{display:flex;flex-wrap:wrap;column-gap:28px}#kpi div{flex:0 1 auto;min-width:130px;max-width:260px}#kpi strong{white-space:nowrap}
 @media(max-width:760px){nav{color:var(--ink)}nav a[aria-current]{background:var(--act);color:var(--onact)}header nav :focus-visible{outline-color:var(--act)}}.sot button{color:var(--act)}.sot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:0 4px 10px}.sot button{font-weight:650;padding:6px 12px}@media(max-width:760px){nav a{flex:auto!important;font-size:13px!important;padding:12px 0!important}}
 </style></head><body class="ferme">
-<section id="hl" hidden><h1>Articles et stock PB01</h1><p>Entrez le code d’accès reçu avec le lien. Il n’est demandé qu’une fois sur cet appareil. Ensuite l’application marche sans Internet.</p><label for="hl-code">Code d’accès</label><input id="hl-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><p><button class="p" id="hl-ok">Ouvrir</button> <button id="hl-tard" hidden>Continuer sans mettre à jour</button></p><p id="hl-etat" role="status"></p></section>
-<header><div class="in"><h1>Articles et stock PB01</h1><span class="s mut" id="fraich">Chargement des données…</span>
+<section id="hl" hidden><h1>Spare Parts Finder</h1><label for="hl-code">Code d’accès</label><input id="hl-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"><p><button class="p" id="hl-ok">Ouvrir</button> <button id="hl-tard" hidden>Continuer sans mettre à jour</button></p><p id="hl-etat" role="status"></p></section>
+<header><div class="in"><h1>Spare Parts Finder</h1><span class="s mut" id="fraich">Chargement des données…</span>
 <nav aria-label="Rubriques"><a href="#recherche">Recherche</a><a href="#stock">Stock</a><a href="#rapports">Rapports</a><a href="#maj">Mise à jour</a></nav></div></header>
 <main class="in">
 <section id="v-recherche">
- <label for="q" class="s mut">Code SAP, code Oracle, désignation, référence ou fabricant</label>
+ <label for="q" class="s mut">Rechercher un article</label>
  <input id="q" class="big" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. disjoncteur NSX100">
  <div class="row"><label>Chercher dans<select id="champ"><option value="tout">Tous les champs</option><option value="sap">Code SAP</option><option value="oracle">Code Oracle</option><option value="desc">Désignation et description</option><option value="fourn">Fabricant</option></select></label>
  <label>Disponibilité<select id="dispo"><option value="">Tous les articles</option><option value="pb">En stock à PB01</option><option value="autre">En stock dans une autre division</option></select></label></div>
@@ -91,7 +91,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{f
 </section>
 <section id="v-maj" hidden>
  <h2>Mettre à jour les données</h2><dl id="dates"></dl>
- <div id="ouimaj" hidden><div id="drop"><input id="fich" type="file"></div><div id="apercu"></div></div><p id="nonmaj">Les nouvelles données arrivent toutes seules quand cet appareil a Internet. Aucun compte ni accès SAP n’est nécessaire.</p><p id="hl-info" role="status"></p><p><button class="p" id="hl-maj">Vérifier maintenant</button></p><h3>Garder l’application sur l’écran d’accueil</h3><ol class="steps"><li>Android ou ordinateur : menu de Chrome ou Edge, puis « Installer l’application ».</li><li>iPhone : dans Safari, bouton Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’icône une première fois avec Internet et entrez le code.</li></ol><div id="hist" hidden></div>
+ <div id="ouimaj" hidden><div id="drop"><input id="fich" type="file"></div><div id="apercu"></div></div><p id="nonmaj" hidden></p><p id="hl-info" role="status"></p><p><button class="p" id="hl-maj">Vérifier maintenant</button></p><div id="hist" hidden></div>
 </section>
 </main>
 <dialog id="fiche" aria-label="Fiche article"><div class="top"><button id="ferme">Fermer</button></div><div class="fi" id="fc"></div></dialog>
