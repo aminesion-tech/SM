@@ -1,0 +1,29 @@
+{
+ "name": "sp-finder-codes",
+ "main": "worker.js",
+ "compatibility_date": "2026-12-01",
+ "workers_dev": true,
+ "observability": {
+  "enabled": false
+ },
+ "vars": {
+  "ORIGINE": "https://aminesion-tech.github.io",
+  "PROPRIO": "6c58031fc29a6ec42dfedd35e216c8577d101cf3ab93b1b3316ec1967d812293"
+ },
+ "durable_objects": {
+  "bindings": [
+   {
+    "name": "REGISTRE",
+    "class_name": "Registre"
+   }
+  ]
+ },
+ "migrations": [
+  {
+   "tag": "v1",
+   "new_sqlite_classes": [
+    "Registre"
+   ]
+  }
+ ]
+}
