@@ -5,7 +5,12 @@ const dit=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(dit.
 const etat=t=>{$('hl-etat').textContent=t}, info=t=>{$('hl-info').textContent=t};
 self.claude={use:async n=>n==='downloads'?{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}:null,
   hot:{snapshot:fn=>{try{sessionStorage.etat=JSON.stringify(fn())}catch{}},ready:b=>{let d=null;try{d=JSON.parse(sessionStorage.etat||'null')}catch{}b(d)}}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// version de l'application déjà téléchargée : elle prend la place de l'ancienne avant tout chargement
+async function bascule(){
+  const sw=navigator.serviceWorker, r=sw&&await sw.getRegistration().catch(()=>null); if(!r?.waiting||!sw.controller)return false;
+  const change=new Promise(ok=>{sw.addEventListener('controllerchange',()=>ok(true),{once:true});setTimeout(()=>ok(false),3000)}); r.waiting.postMessage('active');
+  if(!await change)return false; location.reload(); return true;
+}
 const derive=async(code,v)=>{const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:hexa(v.sel),iterations:v.tours},m,{name:'AES-GCM',length:256},false,['decrypt'])};
 const bonne=(cle,v)=>ouvre(cle,'test',v.test[0],hexa(v.test[1])).then(()=>true,()=>false);
@@ -63,6 +68,8 @@ async function verifie(manuel){
 addEventListener('online',()=>{vuLe=0;verifie()});document.addEventListener('visibilitychange',()=>document.hidden||verifie());setInterval(verifie,18e5);
 $('hl-maj').onclick=()=>verifie(true);
 (async()=>{
+  if(await bascule().catch(()=>false))return;
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
   if(!self.DecompressionStream||!self.crypto?.subtle){demande('Ce navigateur est trop ancien. Mettez à jour Chrome, Edge ou Safari (iPhone : iOS 16.4 ou plus).');return}
   const lien=/[#&]code=([\w-]+)/.exec(location.hash)?.[1]; if(lien)history.replaceState(null,'',location.pathname);
   const v=await lisKV('version').catch(()=>null);
