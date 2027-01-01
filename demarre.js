@@ -39,7 +39,7 @@ function demande(msg,essai){
       if(!cle||!await bonne(cle,v)){etat(perso?'Ce code ne correspond plus aux données publiées. Demandez un nouveau code.':'Ce code n’est pas le bon.');return}
       navigator.storage?.persist?.().catch?.(()=>{});
       await telecharge(v,cle,p=>etat('Installation des données : '+p+' %. Gardez la page ouverte.'));
-      await kv('readwrite',s=>s.put(perso?{id:perso.id}:null,'acces')); app?location.reload():lance();
+      await kv('readwrite',s=>{s.put(perso?{id:perso.id}:null,'acces');s.delete('retire')}); app?location.reload():lance();
     }catch(e){etat(navigator.onLine===false||e instanceof TypeError?'Le premier lancement a besoin d’Internet. Connectez-vous, puis réessayez.':'Installation interrompue ('+(e.message||e)+'). Réessayez.')}
     finally{$('hl-ok').disabled=false}};
   $('hl-ok').onclick=va;$('hl-code').onkeydown=e=>{if(e.key==='Enter')va()};if(essai){$('hl-code').value=essai;if(!ACCES.estPersonnel(essai))va()} // un code à usage unique attend le bouton : le lien peut s'ouvrir ailleurs que dans l'application
@@ -66,7 +66,7 @@ $('hl-maj').onclick=()=>verifie(true);
   if(!self.DecompressionStream||!self.crypto?.subtle){demande('Ce navigateur est trop ancien. Mettez à jour Chrome, Edge ou Safari (iPhone : iOS 16.4 ou plus).');return}
   const lien=/[#&]code=([\w-]+)/.exec(location.hash)?.[1]; if(lien)history.replaceState(null,'',location.pathname);
   const v=await lisKV('version').catch(()=>null);
-  if(await lisKV('retire').catch(()=>null)){await kv('readwrite',s=>s.delete('retire'));demande('Votre accès a été retiré. Demandez un nouveau code.',lien);return}
+  if(await lisKV('retire').catch(()=>null)){demande('Votre accès a été retiré. Demandez un nouveau code.',lien);return}
   if(v&&!lien){await lance();verifie()}else if(v){await lance();const p=await publiee().catch(()=>null);if(p&&!await bonne(await lisKV('cle'),p))demande('',lien);else verifie()}else demande('',lien);
 })();
 })();
