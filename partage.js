@@ -1,49 +1,43 @@
-// Page du propriétaire : créer et retirer les codes personnels, puis produire acces.json à publier
+// Page du propriétaire : créer et retirer les codes à usage unique, enregistrés tout de suite dans le service
 (()=>{
 const $=i=>document.getElementById(i);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const jour=s=>s?s.split('-').reverse().join('/'):'';
-const lit=async(f,absent)=>{const r=await fetch(f+'?t='+Date.now(),{cache:'no-store'});if(r.status===404&&absent!==undefined)return absent;if(!r.ok)throw Error(f+' : HTTP '+r.status);return r.json()};
-let v=null, a=null, brute=null, proprio=null, changements=0;
+const jour=s=>new Date(s).toLocaleDateString('fr-FR');
+const lit=async f=>{const r=await fetch(f+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(f+' : HTTP '+r.status);return r.json()};
+const dit=(t,mal)=>{$('e-etat').className=mal?'bad':'';$('e-etat').textContent=t};
+const panne=e=>dit(navigator.onLine===false?'Cette page a besoin d’Internet.':'Le service des codes ne répond pas. Réessayez. ('+(e.message||e)+')',true);
+let url='', brute=null, moi=null;
+const appel=(chemin,corps,methode)=>ACCES.service(url,chemin,corps,{methode,jeton:moi.jeton});
 
 async function ouvrir(){
-  const code=$('principal').value; if(!code.trim())return; $('ouvrir').disabled=true; $('e-etat').className=''; $('e-etat').textContent='Vérification…';
+  const code=$('principal').value; if(!code.trim())return; $('ouvrir').disabled=true; dit('Vérification…');
   try{
-    v=await lit('version.json'); a=await lit('acces.json',ACCES.vide());
+    const v=await lit('version.json'), s=await lit('service.json'); url=s.url;
     brute=await ACCES.cleDonnees(code,v);
-    if(!await ACCES.verifie(brute,v)){brute=null;$('e-etat').className='bad';$('e-etat').textContent='Ce n’est pas le code principal des données publiées.';return}
-    a.proprio??=ACCES.vide().proprio; proprio=await ACCES.cleProprio(code,a);
-    $('principal').value=''; $('e-etat').textContent='Code principal reconnu.'; $('s-gestion').hidden=false; await affiche();
-  }catch(e){$('e-etat').className='bad';$('e-etat').textContent=navigator.onLine===false?'Cette page a besoin d’Internet.':'Ouverture impossible ('+(e.message||e)+').'}
-  finally{$('ouvrir').disabled=false}
+    if(!await ACCES.verifie(brute,v)){brute=null;dit('Ce n’est pas le code principal.',true);return}
+    if(!url){dit('Le service des codes n’est pas encore installé.',true);return}
+    moi=await ACCES.proprietaire(code,s.sel); await affiche();
+    $('principal').value=''; $('s-entree').hidden=true; $('s-gestion').hidden=false; dit('');
+  }catch(e){panne(e)}finally{$('ouvrir').disabled=false}
 }
 async function affiche(){
-  const L=await ACCES.liste(a,proprio);
-  $('liste').innerHTML=L.map(x=>`<li><span><b>${h(x.nom)}</b> <span class="mut">créé le ${h(jour(x.cree))}</span></span><button data-retire="${h(x.id)}">Retirer</button></li>`).join('')||'<li class="mut">Aucun code personnel pour le moment.</li>';
-  $('a-publier').innerHTML=changements?`<span class="bad">${changements} changement${changements>1?'s':''} pas encore publié${changements>1?'s':''}.</span>`:'Tout est publié.';
+  const {codes}=await appel('/codes',null,'GET'), L=await Promise.all(codes.map(async c=>({...c,nom:await ACCES.litNom(moi.noms,c.nom)})));
+  $('liste').innerHTML=L.map(c=>`<li><span><b>${h(c.nom)}</b><br><span class="mut">${c.retire?'Retiré le '+h(jour(c.retire)):c.active?'Utilisé le '+h(jour(c.active)):'Pas encore utilisé, créé le '+h(jour(c.cree))}</span></span>${c.retire?'':`<button data-retire="${h(c.id)}">Retirer</button>`}</li>`).join('')||'<li class="mut">Aucun code.</li>';
 }
 async function creer(){
   $('creer').disabled=true;
   try{
-    const nom=$('nom').value.trim().slice(0,80), r=await ACCES.ajoute(a,brute,proprio,nom);
-    a=r.acces; changements++;
-    const lien=new URL('./',location.href).href+'#code='+r.code;
-    $('n-nom').textContent=nom||'cette personne'; $('n-code').textContent=ACCES.affiche(r.code); $('n-lien').textContent=lien; $('nouveau').hidden=false;
-    $('copier-lien').onclick=()=>copie(lien,'Lien copié'); $('copier-code').onclick=()=>copie(ACCES.affiche(r.code),'Code copié');
-    $('nom').value=''; await affiche();
-  }finally{$('creer').disabled=false}
+    const nom=$('nom').value.trim().slice(0,80), p=await ACCES.prepare(brute,moi.noms,nom), r=await appel('/codes',p.ligne);
+    if(r.etat!=='ok')throw Error(r.etat);
+    const code=ACCES.affiche(p.code); $('n-nom').textContent=nom||'cette personne'; $('n-code').textContent=code; $('nouveau').hidden=false;
+    const copie=()=>navigator.clipboard.writeText(code).then(()=>dit('Code copié.'),()=>dit('Copie impossible : sélectionnez le code à la main.',true));
+    $('copier').onclick=copie; $('envoyer').hidden=!navigator.share; $('envoyer').onclick=()=>navigator.share({text:'Votre code SP Finder : '+code+'\nIl marche une seule fois, sur un seul téléphone.'}).catch(()=>{});
+    $('nom').value=''; dit(''); await affiche();
+  }catch(e){panne(e)}finally{$('creer').disabled=false}
 }
-const copie=(t,ok)=>navigator.clipboard.writeText(t).then(()=>$('e-etat').textContent=ok,()=>$('e-etat').textContent='Copie impossible : sélectionnez le texte à la main.');
 $('liste').onclick=async e=>{const b=e.target.closest('[data-retire]');if(!b)return;
-  const nom=b.parentElement.querySelector('b').textContent;
-  if(!confirm('Retirer le code de '+nom+' ? Sur ses appareils, les données seront effacées à la prochaine connexion.'))return;
-  a=ACCES.retire(a,b.dataset.retire); changements++; $('nouveau').hidden=true; await affiche()};
-$('telecharger').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(a,null,1)+'\n'],{type:'application/json'})), l=document.createElement('a');
-  l.href=url; l.download='acces.json'; document.body.append(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),6e4);
-  changements=0; affiche();
-};
+  if(!confirm('Retirer l’accès de '+b.parentElement.querySelector('b').textContent+' ? Ses données seront effacées à sa prochaine connexion.'))return;
+  b.disabled=true; try{await appel('/codes/'+b.dataset.retire,null,'DELETE');$('nouveau').hidden=true;await affiche();dit('Accès retiré.')}catch(e){b.disabled=false;panne(e)}};
 $('ouvrir').onclick=ouvrir; $('principal').onkeydown=e=>{if(e.key==='Enter')ouvrir()};
 $('creer').onclick=creer;
-addEventListener('beforeunload',e=>{if(changements){e.preventDefault();e.returnValue=''}});
 })();

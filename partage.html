@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Partager l'application · Spare Parts Finder</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Codes d'accès · Spare Parts Finder</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1114);--ink:light-dark(#10131a,#eef1f4);--mut:light-dark(#565d68,#a3abb6);--line:light-dark(#d9dde2,#2b3138);--soft:light-dark(#f1f3f5,#181d22);--act:light-dark(#00683a,#6fd3a0);--onact:light-dark(#fff,#08140e);--bad:light-dark(#b80d2c,#ff8593)}
@@ -14,34 +14,20 @@ ul{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}li{display
 .lien{font:14px ui-monospace,Consolas,monospace;background:var(--soft);padding:8px;border-radius:6px;overflow-wrap:anywhere}
 ol li{display:list-item;border:0;padding:2px 0}ol{padding-left:20px}
 </style></head><body><main>
-<h1>Partager l'application</h1>
-<p class="mut">Page réservée à la personne qui gère l'application. Chaque personne reçoit son propre code de 24 caractères, que vous pourrez retirer plus tard.</p>
-
+<h1>Codes d'accès</h1>
 <section id="s-entree">
- <h2>1. Votre code principal</h2>
- <p class="mut">Celui que vous utilisez pour ouvrir l'application. Il ne quitte pas cette page.</p>
- <div class="row"><input id="principal" type="password" autocomplete="off" placeholder="Code principal"><button class="p" id="ouvrir">Ouvrir</button></div>
- <p id="e-etat" role="status"></p>
+ <div class="row"><input id="principal" type="password" autocomplete="off" placeholder="Code principal" aria-label="Code principal"><button class="p" id="ouvrir">Ouvrir</button></div>
 </section>
-
+<p id="e-etat" role="status"></p>
 <section id="s-gestion" hidden>
- <h2>2. Donner l'accès à une personne</h2>
- <div class="row"><input id="nom" autocomplete="off" placeholder="Nom de la personne (visible par vous seul)" maxlength="80"><button class="p" id="creer">Créer un code</button></div>
+ <h2>Nouveau code</h2>
+ <div class="row"><input id="nom" autocomplete="off" placeholder="Nom de la personne" aria-label="Nom de la personne" maxlength="80"><button class="p" id="creer">Créer un code</button></div>
  <div id="nouveau" hidden>
-  <p>Code de <b id="n-nom"></b> :</p><p class="code" id="n-code"></p>
-  <p>Lien qui ouvre l'application avec ce code :</p><p class="lien" id="n-lien"></p>
-  <div class="row"><button id="copier-lien">Copier le lien</button><button id="copier-code">Copier le code</button></div>
-  <p class="mut">Envoyez-le à cette personne seule, par un message privé. Il ne marchera qu'une fois l'étape 3 faite.</p>
+  <p>Code de <b id="n-nom"></b>, valable sur un seul appareil :</p><p class="code" id="n-code"></p>
+  <div class="row"><button id="envoyer" class="p">Envoyer</button><button id="copier">Copier le code</button></div>
  </div>
- <h2>Personnes qui ont un code</h2>
+ <h2>Personnes</h2>
  <ul id="liste"></ul>
- <h2>3. Publier les changements</h2>
- <p id="a-publier"></p>
- <ol><li>Téléchargez le fichier <b>acces.json</b> avec le bouton ci-dessous.</li>
-  <li>Sur GitHub, ouvrez le dépôt SM, puis <b>Add file</b> → <b>Upload files</b>.</li>
-  <li>Déposez le fichier acces.json, puis cliquez <b>Commit changes</b>.</li>
-  <li>Après une ou deux minutes, les nouveaux codes marchent et les codes retirés ne marchent plus.</li></ol>
- <p><button class="p" id="telecharger">Télécharger acces.json</button></p>
 </section>
 </main>
 <script src="acces.js"></script><script src="partage.js"></script>

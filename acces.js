@@ -1,6 +1,5 @@
-// Codes d'accès personnels : un code de 24 caractères par personne qui reçoit le lien.
-// La clé des données ne change pas : elle est enfermée une fois par personne, avec le code de cette personne,
-// dans acces.json. Retirer une personne = retirer sa ligne de acces.json (voir partage.html).
+// Codes personnels à usage unique : un code de 24 caractères par personne, qui n'ouvre l'application que sur un appareil.
+// La clé des données est enfermée avec le code ; le service (dossier service/) la remet au premier appareil qui présente le code.
 const ACCES=(()=>{
   const ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // 32 signes sans I, L, O, U : pas de confusion à la lecture
   const LONGUEUR=24, TOURS=600000;
@@ -32,37 +31,29 @@ const ACCES=(()=>{
   // Vérifie que la clé brute ouvre bien les données publiées (même essai que demarre.js)
   const verifie=(brute,v)=>sub().importKey('raw',brute,'AES-GCM',false,['decrypt'])
     .then(k=>sub().decrypt({name:'AES-GCM',iv:deHex(v.test[0]),additionalData:txt.encode('test')},k,deHex(v.test[1]))).then(()=>true,()=>false);
-  // Clé du propriétaire : seule elle lit les noms donnés aux codes (les personnes qui ont un code ne les voient pas)
-  const cleProprio=(codePrincipal,a)=>cleDeCode(String(codePrincipal).toUpperCase().replace(/[^A-Z0-9]/g,''),a.proprio.sel,a.proprio.tours,['encrypt','decrypt']);
-  const vide=()=>({format:1,proprio:{sel:hex(hasard(16)),tours:TOURS},codes:{}});
-  // Crée un code pour une personne ; renvoie le code à lui envoyer et la nouvelle version de acces.json
-  async function ajoute(a,brute,proprio,nom,jour=new Date().toISOString().slice(0,10)){
-    const code=genere(), sel=hex(hasard(16)), id=await identifiant(code);
-    const enveloppe=await cleDeCode(code,sel,TOURS,['encrypt']);
-    const ligne={cree:jour,sel,tours:TOURS,cle:await chiffre(enveloppe,brute,'cle'),nom:nom?await chiffre(proprio,txt.encode(nom),'nom'):null};
-    return {code,id,acces:{...a,codes:{...a.codes,[id]:ligne}}};
+  // Tiré du code principal : la clé qui lit les noms, et le jeton qui autorise la gestion des codes auprès du service
+  async function proprietaire(codePrincipal,sel){
+    const m=await sub().importKey('raw',txt.encode(String(codePrincipal).toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveBits']);
+    const b=new Uint8Array(await sub().deriveBits({name:'PBKDF2',hash:'SHA-256',salt:deHex(sel),iterations:TOURS},m,512));
+    return {noms:await sub().importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),jeton:hex(b.slice(32))};
   }
-  const retire=(a,id)=>{const codes={...a.codes};delete codes[id];return {...a,codes}};
-  async function liste(a,proprio){
-    const L=[];
-    for(const [id,l] of Object.entries(a.codes||{})){
-      let nom='(sans nom)'; if(l.nom)try{nom=new TextDecoder().decode(await dechiffre(proprio,l.nom,'nom'))}catch(e){nom='(nom illisible)'}
-      L.push({id,nom,cree:l.cree});
-    }
-    return L.sort((x,y)=>x.cree<y.cree?1:x.cree>y.cree?-1:0);
+  // Prépare un code : le code à envoyer à la personne, et la ligne à enregistrer dans le service
+  async function prepare(brute,noms,nom){
+    const code=genere(), sel=hex(hasard(16)), enveloppe=await cleDeCode(code,sel,TOURS,['encrypt']);
+    return {code,ligne:{id:await identifiant(code),cle:{sel,tours:TOURS,...await chiffre(enveloppe,brute,'cle')},nom:nom?await chiffre(noms,txt.encode(nom),'nom'):null}};
   }
-
-  // ---- côté personne qui reçoit le lien (demarre.js)
-  // Renvoie {id, cle} si le code est un code personnel valable, sinon null
-  async function ouvre(code,a){
-    if(!a?.codes||!estPersonnel(code))return null;
-    const id=await identifiant(code), l=a.codes[id]; if(!l)return null;
-    try{
-      const brute=await dechiffre(await cleDeCode(normal(code),l.sel,l.tours,['decrypt']),l.cle,'cle');
-      return {id,cle:await sub().importKey('raw',brute,'AES-GCM',false,['decrypt'])};
-    }catch(e){return null}
+  const litNom=async(noms,n)=>{if(!n)return '(sans nom)';try{return new TextDecoder().decode(await dechiffre(noms,n,'nom'))}catch(e){return '(nom illisible)'}};
+  // ---- service des codes à usage unique
+  async function service(url,chemin,corps,{methode='POST',jeton}={}){
+    const r=await fetch(url+chemin,{method:methode,cache:'no-store',headers:{...(corps&&{'Content-Type':'application/json'}),...(jeton&&{Authorization:'Bearer '+jeton})},body:corps?JSON.stringify(corps):undefined,signal:AbortSignal.timeout?.(20000)});
+    if(!r.ok)throw Error('service HTTP '+r.status); return r.json();
+  }
+  const nouveauJeton=()=>hex(hasard(32));
+  // Ouvre la clé des données enfermée avec le code ; null si le code ne convient pas
+  async function ouvre(code,l){
+    try{return await sub().importKey('raw',await dechiffre(await cleDeCode(normal(code),l.sel,l.tours,['decrypt']),l,'cle'),'AES-GCM',false,['decrypt'])}catch(e){return null}
   }
 
-  return {genere,affiche,normal,estPersonnel,identifiant,cleDonnees,verifie,cleProprio,vide,ajoute,retire,liste,ouvre,LONGUEUR};
+  return {genere,affiche,normal,estPersonnel,identifiant,cleDonnees,verifie,proprietaire,prepare,litNom,service,nouveauJeton,ouvre,LONGUEUR};
 })();
 if(typeof module!=='undefined')module.exports=ACCES;

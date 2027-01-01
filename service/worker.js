@@ -31,7 +31,13 @@ export class Registre extends DurableObject {
     this.sql.exec('INSERT INTO codes(id, cle, nom, cree) VALUES(?,?,?,?)', id, JSON.stringify(cle), nom ? JSON.stringify(nom) : null, new Date().toISOString());
     return {etat: 'ok'};
   }
-  retirer(id) { this.sql.exec("UPDATE codes SET cle='null', retire=? WHERE id=? AND retire IS NULL", new Date().toISOString(), id); return {etat: 'ok'}; }
+  // jamais utilisé, ou déjà retiré : la ligne disparaît ; sinon elle reste, pour que l'appareil efface ses données
+  retirer(id) {
+    const l = this.ligne(id);
+    if (l && (!l.appareil || l.retire)) this.sql.exec('DELETE FROM codes WHERE id=?', id);
+    else this.sql.exec("UPDATE codes SET cle='null', retire=? WHERE id=?", new Date().toISOString(), id);
+    return {etat: 'ok'};
+  }
 }
 
 export default {
